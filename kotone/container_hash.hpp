@@ -25,7 +25,6 @@ template <std::integral T> struct vector_hash {
     }
 };
 
-
 // A hash for arrays of integral values.
 // Reference: https://stackoverflow.com/questions/20511347/a-good-hash-function-for-a-vector/72073933#72073933
 template <std::integral T, std::size_t N> struct array_hash {
