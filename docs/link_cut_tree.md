@@ -23,7 +23,7 @@ Constructs a link/cut tree with $N$ vertices, where
 If provided, the following callbacks are applied to the internal splay tree where a vertex `parent` has two children. If the left child exists, `left` is its index. Otherwise, `left` is $-1$. Similarly, `right` is the right child index if it exists, and $-1$ otherwise.
 
 - Calls `void on_update(int parent, int left, int right)` when updating the aggregate of `parent` from its children.
-- Calls `void on_reverse(int parent, int left, int right)` when reversing the orientation of `parent`. This is always called after the children are reordered.
+- Calls `void on_reverse(int parent, int left, int right)` when reversing the orientation of `parent`. This is always called before the children are reordered.
 - Calls `void on_push(int parent, int left, int right)` when propagating lazy updates from `parent` to its children. This is always called after `on_reverse` is resolved.
 
 ### Constraints
