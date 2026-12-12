@@ -190,6 +190,7 @@ Given monotone predicate $f$ and integer bound $N$, returns a pair of numerator-
 
 - [ABC 333 G - Nearest Fraction](https://atcoder.jp/contests/abc333/tasks/abc333_g)
 - [ABC 408 G - A/B < p/q < C/D](https://atcoder.jp/contests/abc408/tasks/abc408_g)
+- [ABC 488 G - Simple Math?](https://atcoder.jp/contests/abc488/tasks/abc488_g)
 - [ABC 273 Ex - Inv(0,1)ving Insert(1,0)n](https://atcoder.jp/contests/abc273/tasks/abc273_h)
 
 </details>
