@@ -172,6 +172,7 @@ Given monotone predicate $f$ and integer bound $N$, returns a pair of numerator-
     - If $a/b$ does not exist, `first` is $0/1$.
 - `second` is the least positive rational number $c/d$ such that $f(c/d)=$`false` and $c,d\leq N$.
     - If $c/d$ does not exist, `second` is $1/0$.
+- Maintains the invariant $bc-ad=1$.
 
 ### Constraints
 

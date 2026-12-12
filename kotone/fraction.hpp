@@ -154,6 +154,7 @@ template <std::signed_integral T> struct fraction {
 //
 // If `x` does not exist, returns `{{0, 1}, y}`.
 // If `y` does not exist, returns `{x, {1, 0}}`.
+// Maintains the invariant that `first.second * second.first - first.first * second.second == 1`.
 //
 // Requires `f` to be monotone.
 // Requires `bound > 0`.
