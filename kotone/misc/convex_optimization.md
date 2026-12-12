@@ -296,3 +296,20 @@ Below is an outline of the proof that transversal matroids satisfy the exchange 
 - [ARC 106 E - Medals](https://atcoder.jp/contests/arc106/tasks/arc106_e)
 - [AJO 2024 Final B - Meetings](https://atcoder.jp/contests/ajo2024-final/tasks/ajo2024_final_b)
 - [ABC 437 G - Colorful Christmas Tree](https://atcoder.jp/contests/abc437/tasks/abc437_g)
+
+## Rado's theorem and general transversal matroids
+
+Hall's marriage theorem can be generalized to matroids.
+
+Consider the previous bipartite graph $G=(U\cup V, E)$ and an additional matroid $M=(V, \mathcal{I}_V)$. Say a matching is $M$-independent if the $V$-side of the matching is independent in $M$.
+
+Rado's theorem states that a perfect, $M$-independent matching exists if and only if the following is true for all $S\subseteq U$.
+
+- $|S|\leq\text{rank}(T)$, where $T$ denotes the neighborhood of $S$.
+
+Furthermore, the transversal matroid can likewise extend to $M$-independent matchings. Let $\mathcal{I}_U$ be the subset of all $U$ for which there exists a $M$-independent matching that saturates $U$. Edmonds proved that $(U, \mathcal{I}_U)$ is also a matroid in [*Submodular functions, matroids, and certain polyhedra*](https://mathscinet.ams.org/mathscinet/relay-station?mr=0270945).
+
+### Related problems
+
+- [yukicoder No.3879 Flexible Link Network](https://yukicoder.me/problems/no/3879)
+- [KeioPC2025 A - I Love MST Problem](https://atcoder.jp/contests/KeioPC2025/tasks/KeioPC2025_a)
