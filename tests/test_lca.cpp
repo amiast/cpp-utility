@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/lca
-// Details: https://judge.yosupo.jp/submission/417991
+// Details: https://judge.yosupo.jp/submission/424484
 
 #include <iostream>
 #include <kotone/lca>
@@ -15,7 +15,7 @@ int main() {
         std::cin >> p;
         edges[i - 1] = {p, i};
     }
-    kotone::lca_tree tree(N, edges);
+    kotone::lca_tree tree(edges);
     while (Q--) {
         int u, v;
         std::cin >> u >> v;
