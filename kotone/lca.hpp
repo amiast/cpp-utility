@@ -50,37 +50,37 @@ struct lca_tree {
   public:
     lca_tree() {}
 
-    // Constructs a tree for the specified edges.
+    // Constructs a tree for the specified forest.
     // Constructs a rooted forest if every edge `{u, v}` is directed from `u` to `v`.
     // Otherwise, constructs a forest with arbitrary roots.
     // Requires `num_nodes >= 0`.
-    // Requires `0 <= u, v < num_nodes` for each pair `{u, v}` in `edges`, where `num_nodes == edges.size() + 1`.
+    // Requires `0 <= u, v < num_nodes` for each pair `{u, v}` in `edges`.
     // Requires `edges` to represent a valid forest.
-    lca_tree(const std::vector<std::pair<int, int>> &edges) {
-        _num_nodes = edges.size() + 1;
-        _pos.assign(_num_nodes + 1, -1);
-        _depth.resize(_num_nodes + 1);
+    lca_tree(const std::vector<std::pair<int, int>> &edges, int num_nodes) : _num_nodes(num_nodes) {
+        assert(num_nodes >= 0);
+        _pos.assign(num_nodes + 1, -1);
+        _depth.resize(num_nodes + 1);
         {
             bool is_rooted = true;
-            std::vector<bool> is_root(_num_nodes, true);
-            std::vector<std::vector<int>> tree(_num_nodes);
+            std::vector<bool> is_root(num_nodes, true);
+            std::vector<std::vector<int>> tree(num_nodes);
             for (auto [u, v] : edges) {
-                assert(0 <= u && u < _num_nodes);
-                assert(0 <= v && v < _num_nodes);
+                assert(0 <= u && u < num_nodes);
+                assert(0 <= v && v < num_nodes);
                 assert(u != v);
                 is_rooted &= is_root[v];
                 is_root[v] = false;
                 tree[u].push_back(v);
                 tree[v].push_back(u);
             }
-            _pos[_num_nodes] = 0;
-            _depth[_num_nodes] = -1;
-            _euler.push_back(_num_nodes);
-            for (int i = 0; i < _num_nodes; i++) {
+            _pos[num_nodes] = 0;
+            _depth[num_nodes] = -1;
+            _euler.push_back(num_nodes);
+            for (int i = 0; i < num_nodes; i++) {
                 if (is_rooted && !is_root[i]) continue;
                 if (!is_rooted && _pos[i] != -1) continue;
                 _euler_tour(tree, i, i, 0);
-                _euler.push_back(_num_nodes);
+                _euler.push_back(num_nodes);
             }
         }
         int euler_len = _euler.size(), st_len = (euler_len + _BLOCK_SIZE - 1) / _BLOCK_SIZE;
@@ -100,6 +100,13 @@ struct lca_tree {
         }
         _st = decltype(_st)(vec);
     }
+
+    // Constructs a tree for the specified tree.
+    // Constructs a rooted tree if every edge `{u, v}` is directed from `u` to `v`.
+    // Otherwise, constructs a tree with arbitrary roots.
+    // Requires `0 <= u, v < num_nodes` for each pair `{u, v}` in `edges`, where `num_nodes == edges.size() + 1`.
+    // Requires `edges` to represent a valid tree.
+    lca_tree(const std::vector<std::pair<int, int>> &edges) : lca_tree(edges, edges.size() + 1) {}
 
     // Returns the number of nodes in the tree.
     int size() const noexcept {
