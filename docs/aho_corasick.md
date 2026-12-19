@@ -23,8 +23,8 @@ using automaton = std::pair<
 
 using vec_pattern = std::vector<std::vector<int>>;
 
-(1) automaton<ALPHABET_SIZE> ac = construct_automaton<ALPHABET_SIZE>(const vec_pattern &patterns)
-(2) automaton<ALPHABET_SIZE> ac = construct_automaton<ALPHABET_SIZE, init, apply, push>(const vec_pattern &patterns)
+(1) automaton<ALPHABET_SIZE> kotone::construct_automaton<ALPHABET_SIZE>(const vec_pattern &patterns)
+(2) automaton<ALPHABET_SIZE> kotone::construct_automaton<ALPHABET_SIZE, init, apply, push>(const vec_pattern &patterns)
 ```
 
 Constructs an automaton for the specified patterns.

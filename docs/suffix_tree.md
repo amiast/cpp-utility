@@ -15,7 +15,7 @@ Reference: https://www.youtube.com/live/OhRX4kxHsbY?t=10432s
 ## Suffix tree node
 
 ```cpp
-suffix_tree_node {
+kotone::suffix_tree_node {
     int depth, parent, start, stop;
     std::vector<int> children;
 };
@@ -35,7 +35,7 @@ Note that the lexicographic index of a suffix is the position it appears in the 
 ## Construction
 
 ```cpp
-std::vector<suffix_tree_node> build_suffix_tree(const std::vector<int> &sa, const std::vector<int> &lcp)
+std::vector<suffix_tree_node> kotone::build_suffix_tree(const std::vector<int> &sa, const std::vector<int> &lcp)
 ```
 
 Constructs a suffix tree of $S$ given its suffix array `sa` and LCP array `lcp`.

@@ -28,8 +28,8 @@ The implementation is based on [Takeshi Masumoto's Algorithm Book](https://take4
 ## Evaluate queries
 
 ```cpp
-(1) void eval_range_queries(std::vector<std::pair<int, int>> queries, auto order, auto incr_l, auto incr_r, auto decr_l, auto decr_r, auto solve)
-(2) void eval_range_queries_add_del(std::vector<std::pair<int, int>> queries, auto order, auto add, auto del, auto solve)
+(1) void kotone::eval_range_queries(std::vector<std::pair<int, int>> queries, auto order, auto incr_l, auto incr_r, auto decr_l, auto decr_r, auto solve)
+(2) void kotone::eval_range_queries_add_del(std::vector<std::pair<int, int>> queries, auto order, auto add, auto del, auto solve)
 ```
 
 Evaluates range queries using the provided functions.
@@ -55,7 +55,7 @@ If all queries $[\ell, r)$ satisfy $\ell\leq r$, the evaluation guarantees that 
 ## Hilbert index
 
 ```cpp
-int64_t hilbert_index<int max_bit_width = 30>(int x, int y)
+int64_t kotone::hilbert_index<int max_bit_width = 30>(int x, int y)
 ```
 
 Returns the index of the coordinates $(x, y)$ on a Hilbert curve given the maximum bit width $B_{\max}$.
@@ -77,7 +77,7 @@ Returns the index of the coordinates $(x, y)$ on a Hilbert curve given the maxim
 ## Zigzag index
 
 ```cpp
-int64_t zigzag_index<int width, int block_width>(int x, int y)
+int64_t kotone::zigzag_index<int width, int block_width>(int x, int y)
 ```
 
 Returns the index of the coordinates $(x, y)$ on a zigzagging path on the plane $[0, W)^2$ where $W$ is the defined `width`.
