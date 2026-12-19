@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/vertex_set_path_composite
-// Details: https://judge.yosupo.jp/submission/401518
+// Details: https://judge.yosupo.jp/submission/425654
 
 #include <iostream>
 #include <vector>

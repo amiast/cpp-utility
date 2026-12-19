@@ -6,15 +6,19 @@ In heavy-light decomposition, edges are labeled as either "heavy" or "light", an
 
 In a tree with $N$ nodes, by designating the heavy child as the one with the largest subtree, each root-to-node path contains at most $\log_2 N$ light edges. This bound ensures that every path in the tree can be represented by a logarithmic number of subpaths.
 
+This implementation also supports the weight-balanced binary tree representation of paths. See also section *Balanced HLD* in https://codeforces.com/blog/entry/104997.
+
 <br>
 
 ## Construction
 
 ```cpp
-kotone::heavy_light_decomposition_tree tree(std::vector<std::pair<int, int>> edges, int root = 0)
+kotone::heavy_light_decomposition_tree<INIT_BALANCED = false> tree(std::vector<std::pair<int, int>> edges, int root = 0)
 ```
 
 Constructs a rooted tree from the given undirected edges. The number of nodes is $N=M+1$ where $M$ is the size of `edges`.
+
+- If `INIT_BALANCED == true`, also initializes the weight-balanced binary tree of paths.
 
 ### Constraints
 
@@ -23,7 +27,8 @@ Constructs a rooted tree from the given undirected edges. The number of nodes is
 
 ### Time complexity
 
-- $\Theta(N)$
+- $\Theta(N)$ if `INIT_BALANCED == false`
+- $\mathcal{O}(N\log N)$ if `INIT_BALANCED == true`
 
 <br>
 
@@ -118,5 +123,28 @@ Returns the $u$-$v$ path as a sequence of directed heavy subpaths $((s_0, t_0), 
 ### Time complexity
 
 - $\mathcal{O}(\log N)$
+
+<br>
+
+## Weight-balanced binary tree
+
+```cpp
+int balanced_left(int v)
+int balanced_right(int v)
+int balanced_parent(int v)
+```
+
+Returns the left child, right child and the parent of $v$ in the weight-balanced binary tree.
+
+- If $v$ is the root of its path's tree, returns `parent(head(v))`.
+
+### Constraints
+
+- `INIT_BALANCED == true`
+- $0\leq v \lt N$
+
+### Time complexity
+
+- $\Theta(1)$
 
 <br>
