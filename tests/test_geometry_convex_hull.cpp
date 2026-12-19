@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/static_convex_hull
-// Details: https://judge.yosupo.jp/submission/317431
+// Details: https://judge.yosupo.jp/submission/425534
 
 #include <iostream>
 #include <vector>
@@ -7,6 +7,8 @@
 #include <kotone/geometry>
 
 int main() {
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
     int T;
     std::cin >> T;
     while (T--) {
@@ -20,7 +22,7 @@ int main() {
         }
         std::ranges::sort(points);
         std::vector<kotone::point<int64_t>> hull = kotone::convex_hull(points);
-        std::cout << hull.size() << std::endl;
-        for (kotone::point<int64_t> p : hull) std::cout << p.x() << ' ' << p.y() << std::endl;
+        std::cout << hull.size() << '\n';
+        for (kotone::point<int64_t> p : hull) std::cout << p.x() << ' ' << p.y() << '\n';
     }
 }

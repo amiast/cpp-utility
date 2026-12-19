@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/inv_of_formal_power_series
-// Details: https://judge.yosupo.jp/submission/387454
+// Details: https://judge.yosupo.jp/submission/425570
 
 #include <iostream>
 #include <kotone/formal_power_series>
