@@ -28,7 +28,7 @@ DPoT can be described in terms of the above methods. (Note that a static top tre
     2. For each child $u$ of $v$, compute path cluster $q_u\leftarrow\mathtt{dp}(u)$ and update $p\leftarrow p.\mathtt{rake}(q_u.\mathtt{add\_edge}())$
     3. Return path cluster $q_v\leftarrow p.\mathtt{add\_vertex}(x_v)$.
 
-This is inefficient for online queries because an update can affect $\Theta(N)$ clusters in the worst case. The following approach is more efficient by introducing weight-balanced heavy-light decomposition.
+This is inefficient for online queries because an update can affect $\Theta(N)$ clusters in the worst case. The following approach is more efficient by introducing weight-balanced heavy-light decomposition. (Again, this pseudocode is an abstract view of how clusters are computed, and it does not represent the precise balanced structure.)
 
 - Define function $\mathtt{dp}(v)$:
     1. Initialize an empty point cluster $p$.
