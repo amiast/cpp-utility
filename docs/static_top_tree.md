@@ -37,7 +37,7 @@ This is inefficient for online queries because an update can affect $\Theta(N)$ 
     4. If $v$ has a heavy child $h$, compute $q_h\leftarrow\mathtt{dp}(h)$ and update $q_v\leftarrow q_v.\mathtt{compress}(q_h)$.
     5. Return $q_v$.
 
-Since each light edge reduces the subtree size by at least half, the number of light edges on any root-to-leaf path is $\mathcal{O}(\log N)$. Thus, an update affects only $\mathcal{O}(\log N)$ clusters in the balanced hierarchy.
+Since the cluster hierarchy is weight-balanced, its height is $\mathcal{O}(\log N)$. Thus, an update to a vertex affects only $\mathcal{O}(\log N)$ clusters along its path to the root.
 
 Furthermore, since a static top tree benefits from the structure of a weight-balanced binary tree, it can solve a class of problems in $o(N^2)$ time whereas ordinary DPoT consumes $\Theta(N^2)$ time in the worst case.
 
