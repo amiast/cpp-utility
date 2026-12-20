@@ -16,7 +16,7 @@ In `static_top_tree<Vertex, Point, Path>`,
 - `Vertex` represents associated values $x_v$.
 - `Point` is point cluster, which represents a collection of subtrees attached to a single boundary vertex.
     - Two point clusters $a, b$ can combine ("rake") into a single point cluster $a.\mathtt{rake}(b)$.
-    - A point cluster $a$ can incorporate a vertex $v$ and its attached branches into a path cluster $a.\mathtt{add\_vertex}(x_v)$.
+    - A point cluster $a$ can incorporate a parent vertex $v$ into a path cluster $a.\mathtt{add\_vertex}(x_v)$.
 - `Path` is path cluster, which represents a heavy path (described later), possibly with subtrees attached along that path.
     - Two path clusters $c, d$, where $c$ is closer to the root than $d$, can combine ("compress") into a single path cluster $c.\mathtt{compress}(d)$.
     - A path cluster $c$ can incorporate a parent edge and convert into a point cluster $c.\mathtt{add\_edge}()$.
