@@ -10,8 +10,44 @@ namespace kotone {
 // The parent of the centroid decomposition tree's root is `-1`.
 // Requires `tree` to be a valid representation of an undirected or rooted tree.
 // Requires `0 <= root < tree.size()`.
-// Reference: https://qoj.ac/blog/5ab/blog/9431
 std::vector<int> centroid_decomposition(const std::vector<std::vector<int>> &tree, int root = 0) {
+    int n = tree.size();
+    assert(0 <= root && root < n);
+    std::vector<int> size(n), parent(n, -1);
+    std::vector<bool> removed(n);
+    auto eval_size = [&](this auto &&eval_size, int u, int p) -> void {
+        size[u] = 1;
+        for (int v : tree[u]) {
+            if (v == p || removed[v]) continue;
+            eval_size(v, u);
+            size[u] += size[v];
+        }
+    };
+    auto centroid = [&](this auto &&centroid, int u, int p, int s) -> int {
+        for (int v : tree[u]) {
+            if (v == p || removed[v]) continue;
+            if (size[v] * 2 > s) return centroid(v, u, s);
+        }
+        return u;
+    };
+    auto dfs = [&](this auto &&dfs, int u, int p) -> void {
+        eval_size(u, -1);
+        int c = centroid(u, -1, size[u]);
+        parent[c] = p;
+        removed[c] = true;
+        for (int v : tree[c]) if (!removed[v]) dfs(v, c);
+    };
+    dfs(root, -1);
+    return parent;
+}
+
+// Returns a vector of parents in the balanced decomposition tree in which every vertex has logarithmic depth.
+// The parent of the balanced decomposition tree's root is `-1`.
+// Requires `tree` to be a valid representation of an undirected or rooted tree.
+// Requires `0 <= root < tree.size()`.
+// Reference: https://www.luogu.com.cn/article/2mnmg3kj
+// Reference: https://qoj.ac/blog/5ab/blog/9431
+std::vector<int> fast_decomposition(const std::vector<std::vector<int>> &tree, int root = 0) {
     int n = tree.size();
     assert(0 <= root && root < n);
     std::vector<int> acc(n), parent(n, -1);

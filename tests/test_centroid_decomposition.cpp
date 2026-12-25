@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/frequency_table_of_tree_distance
-// Details: https://judge.yosupo.jp/submission/427121
+// Details: https://judge.yosupo.jp/submission/427125
 
 #include <iostream>
 #include <vector>
@@ -40,7 +40,7 @@ int main() {
     };
 
     std::vector<ll> result(N);
-    auto solve = [&](auto &solve, int u) -> void {
+    auto solve = [&](this auto &&solve, int u) -> void {
         std::vector<ll> vec_all;
         for (int v : tree[u]) {
             if (removed[v]) continue;
@@ -54,9 +54,9 @@ int main() {
         for (unsigned i = 1; i < vec_all.size() && i < result.size(); i++) result[i] += vec_all[i];
 
         removed[u] = true;
-        for (int v : aux[u]) solve(solve, v);
+        for (int v : aux[u]) solve(v);
     };
-    solve(solve, root);
+    solve(root);
 
     for (int i = 1; i < N; i++) std::cout << result[i] / 2 << ' ';
     std::cout << std::endl;
