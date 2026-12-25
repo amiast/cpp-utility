@@ -10,38 +10,66 @@ namespace kotone {
 // If `INIT_BALANCED = true`, also organizes each path as a weight-balanced binary tree.
 template <bool INIT_BALANCED = false> struct heavy_light_decomposition_tree {
   private:
-    std::vector<std::vector<int>> _tree;
-    std::vector<int> _size, _parent, _head, _order, _bl, _br, _bp;
+    std::vector<int> _size, _parent, _head, _order, _heavy, _bl, _br, _bp;
     int _num_nodes = 0, _root = -1;
 
-    void _init_reorient() {
-        _size.assign(_num_nodes, 1);
-        _parent.assign(_num_nodes, -1);
-        auto go = [&](auto &&go, int u) -> void {
-            for (int &v : _tree[u]) {
-                _parent[v] = u;
-                std::erase(_tree[v], u);
-                go(go, v);
-                _size[u] += _size[v];
-                if (_size[v] > _size[_tree[u][0]]) std::swap(v, _tree[u][0]);
+    // Reference: https://codeforces.com/blog/entry/135239
+    std::vector<int> _init_bottom_up(const std::vector<std::pair<int, int>> &edges) {
+        _parent.resize(_num_nodes);
+        std::vector<int> deg(_num_nodes);
+        for (auto [u, v] : edges) {
+            _parent[u] ^= v;
+            _parent[v] ^= u;
+            deg[u]++;
+            deg[v]++;
+        }
+        deg[_root] = 0;
+        std::vector<int> bottom_up;
+        bottom_up.reserve(_num_nodes - 1);
+        for (int i = 0; i < _num_nodes; i++) {
+            for (int u = i; deg[u] == 1; u = _parent[u]) {
+                int p = _parent[u];
+                deg[u] = 0;
+                deg[p]--;
+                _parent[p] ^= u;
+                bottom_up.push_back(u);
             }
-        };
-        go(go, _root);
+        }
+        _parent[_root] = -1;
+        return bottom_up;
     }
 
-    void _init_ordering() {
+    void _init_sizes(const std::vector<int> &bottom_up) {
+        _size.assign(_num_nodes, 1);
+        _heavy.assign(_num_nodes, -1);
+        for (int v : bottom_up) {
+            int p = _parent[v];
+            _size[p] += _size[v];
+            if (_heavy[p] == -1 || _size[v] > _size[_heavy[p]]) _heavy[p] = v;
+        }
+    }
+
+    void _init_ordering(std::vector<int> &bottom_up) {
         _head.assign(_num_nodes, _root);
         _order.resize(_num_nodes);
-        int time = 0;
-        auto go = [&](auto &&go, int u) -> void {
-            _order[u] = time++;
-            for (int v : _tree[u]) {
-                if (v == _tree[u][0]) _head[v] = _head[u];
-                else _head[v] = v;
-                go(go, v);
-            }
+        std::vector<int> next(_num_nodes);
+        auto reserve_heavy = [&](int u){
+            next[u] = _order[u] + 1 + (_heavy[u] == -1 ? 0 : _size[_heavy[u]]);
         };
-        go(go, _root);
+        reserve_heavy(_root);
+        while (bottom_up.size()) {
+            int v = bottom_up.back(), p = _parent[v];
+            bottom_up.pop_back();
+            if (v == _heavy[p]) {
+                _order[v] = _order[p] + 1;
+                _head[v] = _head[p];
+            } else {
+                _order[v] = next[p];
+                next[p] += _size[v];
+                _head[v] = v;
+            }
+            reserve_heavy(v);
+        }
     }
 
     // Reference: https://codeforces.com/blog/entry/104997
@@ -52,10 +80,7 @@ template <bool INIT_BALANCED = false> struct heavy_light_decomposition_tree {
         for (int i = 0; i < _num_nodes; i++) {
             if (_head[i] != i) continue;
             std::vector<int> path;
-            for (int u = i; ; u = _tree[u][0]) {
-                path.push_back(u);
-                if (_tree[u].empty()) break;
-            }
+            for (int u = i; u != -1; u = _heavy[u]) path.push_back(u);
             int k = path.size();
             std::vector<int64_t> pfx(k + 1);
             for (int j = 0; j < k; j++) {
@@ -89,15 +114,9 @@ template <bool INIT_BALANCED = false> struct heavy_light_decomposition_tree {
         assert(0 <= root && root <= m);
         _num_nodes = m + 1;
         _root = root;
-        _tree.resize(_num_nodes);
-        for (auto [u, v] : edges) {
-            assert(0 <= u && u <= m);
-            assert(0 <= v && v <= m);
-            _tree[u].push_back(v);
-            _tree[v].push_back(u);
-        }
-        _init_reorient();
-        _init_ordering();
+        std::vector<int> bottom_up = _init_bottom_up(edges);
+        _init_sizes(bottom_up);
+        _init_ordering(bottom_up);
         if constexpr (INIT_BALANCED) _init_balanced();
     }
 
@@ -128,6 +147,14 @@ template <bool INIT_BALANCED = false> struct heavy_light_decomposition_tree {
     int order(int v) const {
         assert(0 <= v && v < _num_nodes);
         return _order[v];
+    }
+
+    // Returns the heavy child of `v` in the tree.
+    // If `v` is a leaf, returns `-1`.
+    // Requires `0 <= v < num_nodes`.
+    int heavy(int v) const {
+        assert(0 <= v && v < _num_nodes);
+        return _heavy[v];
     }
 
     // Returns the left child of `v` in the weight-balanced tree.
