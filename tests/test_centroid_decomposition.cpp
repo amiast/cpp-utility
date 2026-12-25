@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/frequency_table_of_tree_distance
-// Details: https://judge.yosupo.jp/submission/427125
+// Details: https://judge.yosupo.jp/submission/427127
 
 #include <iostream>
 #include <vector>

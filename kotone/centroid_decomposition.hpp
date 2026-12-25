@@ -18,14 +18,14 @@ std::vector<int> centroid_decomposition(const std::vector<std::vector<int>> &tre
     auto eval_size = [&](this auto &&eval_size, int u, int p) -> void {
         size[u] = 1;
         for (int v : tree[u]) {
-            if (v == p || removed[v]) continue;
+            if (removed[v] || v == p) continue;
             eval_size(v, u);
             size[u] += size[v];
         }
     };
     auto centroid = [&](this auto &&centroid, int u, int p, int s) -> int {
         for (int v : tree[u]) {
-            if (v == p || removed[v]) continue;
+            if (removed[v] || v == p) continue;
             if (size[v] * 2 > s) return centroid(v, u, s);
         }
         return u;
