@@ -20,6 +20,7 @@ template <bool INIT_BALANCED = false> struct heavy_light_decomposition_tree {
         for (auto [u, v] : edges) {
             assert(0 <= u && u < _num_nodes);
             assert(0 <= v && v < _num_nodes);
+            assert(u != v);
             _parent[u] ^= v;
             _parent[v] ^= u;
             deg[u]++;
@@ -109,7 +110,7 @@ template <bool INIT_BALANCED = false> struct heavy_light_decomposition_tree {
 
     // Constructs a rooted tree from the given undirected edges.
     // Requires `edges` to be a valid representation of an undirected tree.
-    // Requires `0 <= u, v < num_nodes` for each edge `{u, v}`, where `num_nodes == edges.size() + 1`.
+    // Requires `0 <= u, v < num_nodes` and `u != v` for each edge `{u, v}`, where `num_nodes == edges.size() + 1`.
     // Requires `0 <= root < num_nodes`.
     heavy_light_decomposition_tree(const std::vector<std::pair<int, int>> &edges, int root = 0) {
         int m = edges.size();
