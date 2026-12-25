@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/lca
-// Details: https://judge.yosupo.jp/submission/424489
+// Details: https://judge.yosupo.jp/submission/427162
 
 #include <iostream>
 #include <kotone/lca>

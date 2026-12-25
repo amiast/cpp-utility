@@ -36,53 +36,65 @@ struct lca_tree {
     std::vector<int> _pos, _depth, _euler, _patterns;
     int _num_nodes = 0;
 
-    void _euler_tour(const std::vector<std::vector<int>> &tree, int u, int p, int d) {
-        _pos[u] = _euler.size();
-        _depth[u] = d;
-        _euler.push_back(u);
-        for (int v : tree[u]) {
-            if (v == p) continue;
-            _euler_tour(tree, v, u, d + 1);
-            _euler.push_back(u);
+    // Reference: https://codeforces.com/blog/entry/135239
+    void _init_tour(const std::vector<std::pair<int, int>> &edges) {
+        std::vector<int> parent(_num_nodes), deg(_num_nodes);
+        std::vector<bool> has_parent(_num_nodes);
+        bool is_rooted = true;
+        for (auto [u, v] : edges) {
+            assert(0 <= u && u < _num_nodes);
+            assert(0 <= v && v < _num_nodes);
+            assert(u != v);
+            parent[u] ^= v;
+            parent[v] ^= u;
+            deg[u]++;
+            deg[v]++;
+            if (has_parent[v]) is_rooted = false;
+            has_parent[v] = true;
+        }
+        if (is_rooted) {
+            for (int i = 0; i < _num_nodes; i++) {
+                if (!has_parent[i]) deg[i] = 0;
+            }
+        }
+        std::vector<int> bottom_up;
+        bottom_up.reserve(_num_nodes);
+        std::vector<bool> removed(_num_nodes);
+        for (int i = 0; i < _num_nodes; i++) {
+            for (int u = i; deg[u] == 1; u = parent[u]) {
+                int p = parent[u];
+                deg[u] = 0;
+                deg[p]--;
+                parent[p] ^= u;
+                removed[u] = true;
+                bottom_up.push_back(u);
+            }
+        }
+        for (int i = 0; i < _num_nodes; i++) {
+            if (removed[i]) continue;
+            parent[i] = _num_nodes;
+            bottom_up.push_back(i);
+        }
+        std::vector<int> size(_num_nodes + 1, 1);
+        for (int v : bottom_up) size[parent[v]] += size[v];
+        _euler.assign(_num_nodes * 2 + 1, _num_nodes);
+        _pos.assign(_num_nodes + 1, -1);
+        _depth.assign(_num_nodes + 1, -1);
+        _pos[_num_nodes] = 0;
+        while (bottom_up.size()) {
+            int v = bottom_up.back(), p = parent[v];
+            bottom_up.pop_back();
+            int s = size[v];
+            size[v] = size[p];
+            size[p] -= s;
+            _depth[v] = _depth[p] + 1;
+            _pos[v] = size[p] * 2 - _depth[v] - 1;
+            _euler[_pos[v]] = v;
+            _euler[_pos[v] + s * 2 - 1] = p;
         }
     }
 
-  public:
-    lca_tree() {}
-
-    // Constructs a tree for the specified forest.
-    // Constructs a rooted forest if every edge `{u, v}` is directed from `u` to `v`.
-    // Otherwise, constructs a forest with arbitrary roots.
-    // Requires `num_nodes >= 0`.
-    // Requires `0 <= u, v < num_nodes` for each pair `{u, v}` in `edges`.
-    // Requires `edges` to represent a valid forest.
-    lca_tree(const std::vector<std::pair<int, int>> &edges, int num_nodes) : _num_nodes(num_nodes) {
-        assert(num_nodes >= 0);
-        _pos.assign(num_nodes + 1, -1);
-        _depth.resize(num_nodes + 1);
-        {
-            bool is_rooted = true;
-            std::vector<bool> is_root(num_nodes, true);
-            std::vector<std::vector<int>> tree(num_nodes);
-            for (auto [u, v] : edges) {
-                assert(0 <= u && u < num_nodes);
-                assert(0 <= v && v < num_nodes);
-                assert(u != v);
-                is_rooted &= is_root[v];
-                is_root[v] = false;
-                tree[u].push_back(v);
-                tree[v].push_back(u);
-            }
-            _pos[num_nodes] = 0;
-            _depth[num_nodes] = -1;
-            _euler.push_back(num_nodes);
-            for (int i = 0; i < num_nodes; i++) {
-                if (is_rooted && !is_root[i]) continue;
-                if (!is_rooted && _pos[i] != -1) continue;
-                _euler_tour(tree, i, i, 0);
-                _euler.push_back(num_nodes);
-            }
-        }
+    void _init_table() {
         int euler_len = _euler.size(), st_len = (euler_len + _BLOCK_SIZE - 1) / _BLOCK_SIZE;
         _patterns.resize(st_len);
         std::vector<std::pair<int, int>> vec(st_len);
@@ -98,13 +110,28 @@ struct lca_tree {
             }
             vec[b] = {_depth[_euler[j]], j};
         }
-        _st = decltype(_st)(vec);
+        _st = vec;
+    }
+
+  public:
+    lca_tree() {}
+
+    // Constructs a tree for the specified forest.
+    // Constructs a rooted forest if every edge `{u, v}` is directed from `u` to `v`.
+    // Otherwise, constructs a forest with arbitrary roots.
+    // Requires `num_nodes >= 0`.
+    // Requires `0 <= u, v < num_nodes` and `u != v` for each pair `{u, v}` in `edges`.
+    // Requires `edges` to represent a valid forest.
+    lca_tree(const std::vector<std::pair<int, int>> &edges, int num_nodes) : _num_nodes(num_nodes) {
+        assert(num_nodes >= 0);
+        _init_tour(edges);
+        _init_table();
     }
 
     // Constructs a tree for the specified tree.
     // Constructs a rooted tree if every edge `{u, v}` is directed from `u` to `v`.
     // Otherwise, constructs a tree with arbitrary roots.
-    // Requires `0 <= u, v < num_nodes` for each pair `{u, v}` in `edges`, where `num_nodes == edges.size() + 1`.
+    // Requires `0 <= u, v < num_nodes` and `u != v` for each pair `{u, v}` in `edges`, where `num_nodes == edges.size() + 1`.
     // Requires `edges` to represent a valid tree.
     lca_tree(const std::vector<std::pair<int, int>> &edges) : lca_tree(edges, edges.size() + 1) {}
 
@@ -117,7 +144,7 @@ struct lca_tree {
     // If `u` and `v` are disconnected, returns `-1`.
     // Requires `0 <= u < num_nodes`.
     // Requires `0 <= v < num_nodes`.
-    int lca(int u, int v) {
+    int lca(int u, int v) const {
         assert(0 <= u && u < _num_nodes);
         assert(0 <= v && v < _num_nodes);
         int l = _pos[u], r = _pos[v];
@@ -141,7 +168,7 @@ struct lca_tree {
     // If `u` and `v` are disconnected, returns `-1`.
     // Requires `0 <= u < num_nodes`.
     // Requires `0 <= v < num_nodes`.
-    int dist(int u, int v) {
+    int dist(int u, int v) const {
         int w = lca(u, v);
         if (w == -1) return -1;
         return _depth[u] + _depth[v] - _depth[w] * 2;
