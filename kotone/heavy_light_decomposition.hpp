@@ -18,6 +18,8 @@ template <bool INIT_BALANCED = false> struct heavy_light_decomposition_tree {
         _parent.resize(_num_nodes);
         std::vector<int> deg(_num_nodes);
         for (auto [u, v] : edges) {
+            assert(0 <= u && u < _num_nodes);
+            assert(0 <= v && v < _num_nodes);
             _parent[u] ^= v;
             _parent[v] ^= u;
             deg[u]++;
