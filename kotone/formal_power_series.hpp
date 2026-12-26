@@ -3,6 +3,7 @@
 
 #include <vector>
 #include <algorithm>
+#include <bit>
 #include <cassert>
 #include <atcoder/convolution>
 #include <kotone/internal_type_traits>
@@ -437,6 +438,110 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
         }
         fps r = p * q;
         for (int i = 0; i < len; i++) result[i] *= r[len - 1 - i];
+        return result;
+    }
+
+    // Returns the composition `f(g(x))` up to the first `n` coefficients.
+    // Requires `g.empty() || g[0] == 0`.
+    // Requires `n >= 0`.
+    // Reference: https://maspypy.com/fps-composition-and-compositional-inverse-part-2
+    static fps composition(fps f, fps g, int n) {
+        assert(g.empty() || g[0] == 0);
+        assert(n >= 0);
+        if (n == 0) return {};
+        int z = std::bit_ceil(unsigned(n));
+        f.resize(z);
+        g.resize(z);
+        fps denom = -g;
+        denom.resize(z * 2);
+        auto go = [&](this auto &&go, const fps &denom, int zx, int zy) -> fps {
+            if (zx == 1) {
+                fps result(zy * 2);
+                std::reverse(f.begin(), f.end());
+                for (int i = 0; i < zy; i++) result[i * 2] = f[i];
+                return result;
+            }
+            fps denom_neg = denom, new_denom(z * 2);
+            for (int i = 1; i < z * 2; i += 2) denom_neg[i] = -denom_neg[i];
+            {
+                fps denom_prod = denom * denom_neg;
+                denom_prod.resize(z * 4);
+                for (int i = 0; i < z * 2; i++) denom_prod[z * 2 + i] += denom[i] + denom_neg[i];
+                for (int j = 0; j < zy * 2; j++) for (int i = 0; i * 2 < zx; i++) {
+                    new_denom[zx * j + i] = denom_prod[zx * 2 * j + i * 2];
+                }
+            }
+            fps sub = go(new_denom, zx / 2, zy * 2), spread(z * 4);
+            for (int j = 0; j < zy * 2; j++) for (int i = 0; i * 2 < zx; i++) {
+                spread[zx * j * 2 + i * 2 + 1] += sub[zx * j + i];
+            }
+            fps result(z * 2);
+            for (int i = 0; i < z * 2; i++) result[i] += spread[z * 2 + i];
+            spread.pop_back();
+            result += middle_product(spread, denom_neg);
+            return result;
+        };
+        fps result = go(denom, z, 1);
+        return {result.rbegin() + z, result.rbegin() + z + n};
+    }
+
+    // Returns power projection `g` of `f` such that `g[k] == (power(f, k, f.size()))[f.size() - 1]`.
+    // If `f` is empty, returns an empty vector.
+    // Requires `f.empty() || f[0] == 0`.
+    // Reference: https://atcoder.jp/contests/abc387/editorial/11727
+    static fps power_projection(const fps &f) {
+        assert(f.empty() || f[0] == 0);
+        if (f.empty()) return {};
+        int n = f.size(), z = std::bit_ceil(unsigned(n));
+        fps num(z * 2), denom = -f;
+        num[z - n] = 1;
+        denom.resize(z * 2);
+        for (int zx = z, zy = 1; zx > 1; zx /= 2, zy *= 2) {
+            fps denom_neg = denom;
+            for (int i = 1; i < z * 2; i += 2) denom_neg[i] = -denom_neg[i];
+            fps num_prod = num * denom_neg;
+            fps denom_prod = denom * denom_neg;
+            num_prod.resize(z * 4);
+            denom_prod.resize(z * 4);
+            for (int i = 0; i < z * 2; i++) num_prod[z * 2 + i] += num[i];
+            for (int i = 0; i < z * 2; i++) denom_prod[z * 2 + i] += denom[i] + denom_neg[i];
+            num.assign(z * 2, 0);
+            denom.assign(z * 2, 0);
+            for (int j = 0; j < zy * 2; j++) for (int i = 0; i * 2 < zx; i++) {
+                num[zx * j + i] = num_prod[zx * j * 2 + i * 2 + 1];
+                denom[zx * j + i] = denom_prod[zx * j * 2 + i * 2];
+            }
+        }
+        fps result(n);
+        for (int k = 0; k < n; k++) result[k] = num[(z - 1 - k) * 2];
+        return result;
+    }
+
+    // Returns compositional inverse `g` of `f` such that `f(g(x)) == x` up to the first `n` coefficients.
+    // Requires `f.size() >= 2 && f[0] == 0 && f[1] != 0`.
+    // Requires `n >= 0`.
+    // Reference: https://atcoder.jp/contests/abc387/editorial/11727
+    static fps compositional_inverse(fps f, int n) {
+        assert(f.size() >= 2u);
+        assert(f[0] == 0);
+        assert(f[1] != 0);
+        assert(n >= 0);
+        if (n <= 1) return fps(n);
+        f.resize(n);
+        mint inv = f[1].inv();
+        for (mint &c : f) c *= inv;
+        int d = n - 1;
+        std::vector<mint> reciprocal(d + 1);
+        reciprocal[1] = 1;
+        for (int i = 2, p = mint::mod(); i <= d; i++) {
+            reciprocal[i] = p / i * -reciprocal[p % i];
+        }
+        fps powers = power_projection(f), lagrange_inv(d);
+        for (int i = 0; i < d; i++) lagrange_inv[i] = powers[d - i] * d * reciprocal[d - i];
+        fps result = exponential(logarithm(lagrange_inv, d) * -reciprocal[d], d);
+        result.insert(result.begin(), 0);
+        mint acc = inv;
+        for (int i = 1; i < n; i++, acc *= inv) result[i] *= acc;
         return result;
     }
 };
