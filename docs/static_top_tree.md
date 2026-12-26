@@ -143,6 +143,7 @@ Updates $x_v$ to the specified value.
 - [ABC 269 Ex - Antichain](https://atcoder.jp/contests/abc269/tasks/abc269_h)
 - [ABC 351 G - Hash on Tree](https://atcoder.jp/contests/abc351/tasks/abc351_g)
 - [ABC 460 F - Farthest Pair Query](https://atcoder.jp/contests/abc460/tasks/abc460_f)
+- [ABC 460 G - Vertex Flip Query](https://atcoder.jp/contests/abc460/tasks/abc460_g)
 - [NDPC T - Independent Set](https://atcoder.jp/contests/ndpc/tasks/ndpc2026_t)
 
 </details>
