@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/kth_term_of_linearly_recurrent_sequence
-// Details: https://judge.yosupo.jp/submission/387462
+// Details: https://judge.yosupo.jp/submission/427318
 
 #include <iostream>
 #include <kotone/formal_power_series>

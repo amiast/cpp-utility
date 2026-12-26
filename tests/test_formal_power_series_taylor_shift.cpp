@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/polynomial_taylor_shift
-// Details: https://judge.yosupo.jp/submission/397600
+// Details: https://judge.yosupo.jp/submission/427314
 
 #include <iostream>
 #include <vector>

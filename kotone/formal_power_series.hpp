@@ -111,26 +111,8 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
     }
 
     // Returns a `vector` containing the results of evaluating `*this` at each point in `vec`.
-    std::vector<mint> eval(const std::vector<mint> &vec) {
-        int m = vec.size(), len = 1;
-        while (len < m) len *= 2;
-        std::vector<fps> nodes(len * 2);
-        for (int i = 0; i < m; i++) nodes[len + i] = {-vec[i], 1};
-        for (int i = m; i < len; i++) nodes[len + i] = {1};
-        for (int i = len - 1; i > 0; i--) nodes[i] = nodes[i * 2] * nodes[i * 2 + 1];
-        std::vector<mint> result(m);
-        auto solve = [&](this auto &&solve, int i, fps poly) {
-            if (i >= len + m) return;
-            poly %= nodes[i];
-            if (i >= len) {
-                result[i - len] = poly[0];
-                return;
-            }
-            solve(i * 2, poly);
-            solve(i * 2 + 1, poly);
-        };
-        solve(1, *this);
-        return result;
+    std::vector<mint> eval(const std::vector<mint> &vec) const {
+        return eval_product_tree(*this, product_tree(vec), vec.size());
     }
 
     // Returns the sum of `a` and `b`.
@@ -153,6 +135,38 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
     // Requires `b` to contain nonzero coefficients.
     friend fps operator%(const fps &a, const fps &b) { fps c = a; return c %= b; }
 
+    // Returns the middle product `h` of `f` and `g` such that `h[i] = sum(f[i + j] * g[j])`.
+    // If `g` is empty, returns an empty vector.
+    // Requires `f.size() >= g.size()`.
+    // Requires `mint::mod() - 1` to be a multiple of `bit_ceil(a.size())`.
+    // Reference: https://maspypy.com/fps-composition-and-compositional-inverse-part-2
+    static fps middle_product(const fps &f, const fps &g) {
+        assert(f.size() >= g.size());
+        if (g.empty()) return {};
+        int n = f.size(), m = g.size();
+        fps result(n - m + 1);
+        if (std::min(m, n - m + 1) <= 60) {
+            for (int i = 0; i <= n - m; i++) {
+                for (int j = 0; j < m; j++) {
+                    result[i] += f[i + j] * g[j];
+                }
+            }
+            return result;
+        }
+        int z = std::bit_ceil(unsigned(n));
+        assert((mint::mod() - 1) % z == 0);
+        std::vector<mint> s(f.begin(), f.end()), t(g.rbegin(), g.rend());
+        s.resize(z);
+        t.resize(z);
+        atcoder::internal::butterfly(s);
+        atcoder::internal::butterfly(t);
+        for (int i = 0; i < z; i++) s[i] *= t[i];
+        atcoder::internal::butterfly_inv(s);
+        mint iz = mint(z).inv();
+        for (int i = 0; i <= n - m; i++) result[i] = s[m - 1 + i] * iz;
+        return result;
+    }
+
     // Returns the inverse of `f` up to the first `n` coefficients.
     // Requires `!f.empty()`.
     // Requires `f[0] != 0`.
@@ -163,18 +177,14 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
         assert(n >= 0);
         if (n == 0) return {};
         fps result{f[0].inv()};
-        int m = 1;
         int len = f.size();
-        while (m < n) {
-            m = std::min(m * 2, n);
+        while ((int)result.size() < n) {
+            int k = result.size(), m = std::min(k * 2, n);
             fps sub(f.begin(), f.begin() + std::min(m, len));
-            if (m > len) sub.resize(m);
-            fps prod = result * sub;
-            prod.resize(m);
-            prod[0] = 2 - prod[0];
-            for (int i = 1; i < m; i++) prod[i] = -prod[i];
-            result *= prod;
-            result.resize(m);
+            sub.resize(m);
+            fps diff = middle_product({sub.begin() + 1, sub.end()}, {result.rbegin(), result.rend()});
+            diff *= {result.begin(), result.begin() + (m - k)};
+            for (int i = 0; i < m - k; i++) result.push_back(-diff[i]);
         }
         result.resize(n);
         return result;
@@ -353,25 +363,58 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
         return bostan_mori(numerator, denominator, k);
     }
 
+    // Returns a tree for the subproducts of `{1, -points[i]}`.
+    static std::vector<fps> product_tree(const std::vector<mint> &points) {
+        int m = points.size(), len = std::bit_ceil(unsigned(m));
+        std::vector<fps> nodes(len * 2);
+        for (int i = 0; i < m; i++) nodes[i + len] = {1, -points[i]};
+        for (int i = m; i < len; i++) nodes[i + len] = {1};
+        for (int i = len - 1; i > 0; i--) nodes[i] = nodes[i * 2] * nodes[i * 2 + 1];
+        return nodes;
+    }
+
+    // Evaluates `f` at the `m` points used to build product tree `nodes`.
+    // Requires `nodes` to be a valid product tree.
+    static std::vector<mint> eval_product_tree(const fps &f, const std::vector<fps> &nodes, int m) {
+        std::vector<mint> result(m);
+        if (m == 0 || f.empty()) return result;
+        int len = nodes.size() / 2;
+        auto solve = [&](this auto &&solve, int i, const fps &poly) {
+            if (i >= len) {
+                result[i - len] = poly[0];
+                return;
+            }
+            solve(i * 2, middle_product(poly, nodes[i * 2 + 1]));
+            if (nodes[i * 2 + 1].size() > 1u) solve(i * 2 + 1, middle_product(poly, nodes[i * 2]));
+        };
+        fps poly = f;
+        poly.resize(f.size() + m - 1);
+        solve(1, middle_product(poly, inverse(nodes[1], f.size())));
+        return result;
+    }
+
     // Given a vector of pairs `{x_i, y_i}`, returns `f` such that `f(x_i) == y_i` for all `i`.
     // Requires `vec` to contain distinct `x_i`'s.
     static fps interpolate(const std::vector<std::pair<mint, mint>> &vec) {
-        int m = vec.size(), len = 1;
-        while (len < m) len *= 2;
-        std::vector<fps> nodes(len * 2);
-        for (int i = 0; i < m; i++) nodes[i + len] = {-vec[i].first, 1};
-        for (int i = m; i < len; i++) nodes[i + len] = {1};
-        for (int i = len - 1; i > 0; i--) nodes[i] = nodes[i * 2] * nodes[i * 2 + 1];
-        auto solve = [&](this auto &&solve, int i, fps poly) -> fps {
-            if (i >= len + m) return {};
-            poly %= nodes[i];
+        int m = vec.size();
+        if (m == 0) return {};
+        std::vector<mint> xs(m);
+        for (int i = 0; i < m; i++) xs[i] = vec[i].first;
+        std::vector<fps> nodes = product_tree(xs);
+        int len = nodes.size() / 2;
+        fps root(nodes[1].rbegin(), nodes[1].rend());
+        std::vector<mint> denom = eval_product_tree(derivative(root), nodes, m);
+        auto solve = [&](this auto &&solve, int i) -> fps {
             if (i >= len) {
-                assert(poly[0] != 0);
-                return {vec[i - len].second / poly[0]};
+                if (i >= len + m) return {};
+                assert(denom[i - len] != 0);
+                return {vec[i - len].second / denom[i - len]};
             }
-            return solve(i * 2, poly) * nodes[i * 2 + 1] + solve(i * 2 + 1, poly) * nodes[i * 2];
+            fps left(nodes[i * 2].rbegin(), nodes[i * 2].rend());
+            fps right(nodes[i * 2 + 1].rbegin(), nodes[i * 2 + 1].rend());
+            return solve(i * 2) * right + solve(i * 2 + 1) * left;
         };
-        return solve(1, fps::derivative(nodes[1]));
+        return solve(1);
     }
 
     // Given `f(x)`, returns `f(y)` where `y == x + offset`.

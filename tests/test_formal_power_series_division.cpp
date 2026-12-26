@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/division_of_polynomials
-// Details: https://judge.yosupo.jp/submission/387949
+// Details: https://judge.yosupo.jp/submission/427315
 
 #include <iostream>
 #include <kotone/formal_power_series>
