@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/point_set_tree_path_composite_sum_fixed_root
-// Details: https://judge.yosupo.jp/submission/425897
+// Details: https://judge.yosupo.jp/submission/427171
 
 #include <iostream>
 #include <vector>

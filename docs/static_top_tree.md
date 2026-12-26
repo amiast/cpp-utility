@@ -14,10 +14,10 @@ A static top tree solves DPoT with the additional capability of efficiently modi
 In `static_top_tree<Vertex, Point, Path>`,
 
 - `Vertex` represents associated values $x_v$.
-- `Point` is point cluster, which represents a collection of subtrees attached to a single boundary vertex.
+- `Point` is a point cluster, which represents a collection of subtrees attached to a single boundary vertex.
     - Two point clusters $a, b$ can combine ("rake") into a single point cluster $a.\mathtt{rake}(b)$.
     - A point cluster $a$ can incorporate a parent vertex $v$ into a path cluster $a.\mathtt{add\_vertex}(x_v)$.
-- `Path` is path cluster, which represents a heavy path (described later), possibly with subtrees attached along that path.
+- `Path` is a path cluster, which represents a heavy path (described later), possibly with subtrees attached along that path.
     - Two path clusters $c, d$, where $c$ is closer to the root than $d$, can combine ("compress") into a single path cluster $c.\mathtt{compress}(d)$.
     - A path cluster $c$ can incorporate a parent edge and convert into a point cluster $c.\mathtt{add\_edge}()$.
 
@@ -39,7 +39,9 @@ This is inefficient for online queries because an update can affect $\Theta(N)$ 
 
 Since the cluster hierarchy is weight-balanced, its height is $\mathcal{O}(\log N)$. Thus, an update to a vertex affects only $\mathcal{O}(\log N)$ clusters along its path to the root.
 
-Furthermore, since a static top tree benefits from the structure of a weight-balanced binary tree, it can solve a class of problems in $o(N^2)$ time whereas ordinary DPoT consumes $\Theta(N^2)$ time in the worst case.
+Furthermore, since a static top tree benefits from the structure of a weight-balanced binary tree, it can solve a class of problems in $o(N^2)$ time whereas ordinary, size-dependent DPoT consumes $\Theta(N^2)$ time in the worst case.
+
+A static top tree can also evaluate rerooting DP by storing each path cluster in both directions. A path may be read in either direction, and the former parent side of a vertex is raked like other branches. In this case, $c.\mathtt{compress}(d)$ computes a single path cluster for which $c$ is closer than $d$ to the considered root.
 
 This documentation assumes cluster operations can be computed in constant time.
 
@@ -48,8 +50,8 @@ This documentation assumes cluster operations can be computed in constant time.
 ## Construction
 
 ```cpp
-(1) kotone::static_top_tree<Vertex, Point, Path> stt()
-(2) kotone::static_top_tree<Vertex, Point, Path> stt(std::vector<std::pair<int, int>> edges, std::vector<Vertex> vertices, int root = 0)
+(1) kotone::static_top_tree<Vertex, Point, Path, REROOTING = false> stt()
+(2) kotone::static_top_tree<Vertex, Point, Path, REROOTING = false> stt(std::vector<std::pair<int, int>> edges, std::vector<Vertex> vertices, int root = 0)
 ```
 
 Constructs a static top tree of $N$ vertices.
@@ -60,11 +62,15 @@ Constructs a static top tree of $N$ vertices.
 ### Constraints
 
 - `Point` and `Path` are default-constructible.
+- `Point{}` represents an empty point cluster.
+- If `REROOTING == true`, `Path{}` represents an empty path cluster.
 - The following methods are defined:
-    - `Point Point::rake(Point p)`
-    - `Path Point::add_vertex(Vertex x)`
-    - `Path Path::compress(Path q)`
-    - `Point Path::add_edge()`
+    - `Point Point::rake(Point p) const`
+    - `Path Point::add_vertex(Vertex x) const`
+    - `Path Path::compress(Path q) const`
+    - `Point Path::add_edge() const`
+- `compress` is associative.
+- `rake` is associative and commutative.
 - (2) `edges` represents a valid undirected nonempty tree.
 - (2) `edges.size() + 1`$=$`vertices.size()`$=N$.
 - (2) $0\leq u,v\lt N$ for all edges $(u, v)$.
@@ -72,7 +78,7 @@ Constructs a static top tree of $N$ vertices.
 
 ### Time complexity
 
-* $\mathcal{O}(N\log N)$
+- $\mathcal{O}(N\log N)$
 
 <br>
 
@@ -86,21 +92,29 @@ Returns $N$, the number of vertices.
 
 ### Time complexity
 
-* $\Theta(1)$
+- $\Theta(1)$
 
 <br>
 
 ## Retrieval
 
 ```cpp
-Point stt.get()
+(1) Point stt.get()
+(2) Point stt.get(int v)
 ```
 
-Returns point cluster $\mathtt{dp}(r).\mathtt{add\_edge}()$ evaluated at the root $r$.
+- (1) Returns point cluster $\mathtt{dp}(r).\mathtt{add\_edge}()$ evaluated with $r$ as the root.
+- (2) Returns point cluster $\mathtt{dp}(v).\mathtt{add\_edge}()$ evaluated with $v$ as the root.
+
+### Constraints
+
+- (2) `REROOTING == true`.
+- (2) $0\leq v\lt N$.
 
 ### Time complexity
 
-* $\Theta(1)$
+- (1) $\Theta(1)$
+- (2) $\mathcal{O}(\log N)$
 
 <br>
 
@@ -118,7 +132,7 @@ Updates $x_v$ to the specified value.
 
 ### Time complexity
 
-* $\mathcal{O}(\log N)$
+- $\mathcal{O}(\log N)$
 
 <br>
 
