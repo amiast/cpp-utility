@@ -343,6 +343,8 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
         int s = n - d / 2;
         fps h{g[0].inv()}, a(f.begin() + d, f.begin() + std::min(s + d, len));
         a.resize(s);
+        g.reserve(n);
+        h.reserve(s / 2);
         mint half = mint(2).inv();
         while ((int)g.size() < s) {
             int k = g.size(), m = std::min(k * 2, s);
