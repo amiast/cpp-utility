@@ -318,6 +318,50 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
         return result;
     }
 
+    // Returns the square root of `f` up to the first `n` coefficients.
+    // If multiple solutions exist, returns any of them.
+    // If no solution exists, returns an empty vector.
+    // Requires `n >= 0`.
+    static fps square_root(const fps &f, int n) {
+        assert(n >= 0);
+        int len = f.size(), d = 0;
+        while (d < len && f[d] == 0) d++;
+        if (n == 0 || d == len || d >= n) return fps(n);
+        if (d % 2 == 1) return {};
+        fps g{1};
+        {
+            int p = mint::mod();
+            mint a = 1;
+            while ((a * a - f[d]).pow((p - 1) / 2) == 1) a++;
+            mint sq = a * a - f[d], y = 0, b = 1;
+            for (int e = p / 2 + 1; e > 0; e /= 2) {
+                if (e & 1) std::tie(g[0], y) = std::pair{g[0] * a + y * b * sq, g[0] * b + y * a};
+                std::tie(a, b) = std::pair{a * a + b * b * sq, a * b * 2};
+            }
+        }
+        if (g[0] * g[0] != f[d]) return {};
+        int s = n - d / 2;
+        fps h{g[0].inv()}, a(f.begin() + d, f.begin() + std::min(s + d, len));
+        a.resize(s);
+        mint half = mint(2).inv();
+        while ((int)g.size() < s) {
+            int k = g.size(), m = std::min(k * 2, s);
+            int p = h.size();
+            if (p < m - k) {
+                fps diff = middle_product({g.begin() + 1, g.begin() + m - k}, {h.rbegin(), h.rend()});
+                diff *= {h.begin(), h.begin() + m - k - p};
+                for (int i = 0; i < m - k - p; i++) h.push_back(-diff[i]);
+            }
+            fps sq = g * g, diff(m - k);
+            sq.resize(m);
+            for (int i = 0; i < m - k; i++) diff[i] = a[k + i] - sq[k + i];
+            diff *= {h.begin(), h.begin() + m - k};
+            for (int i = 0; i < m - k; i++) g.push_back(diff[i] * half);
+        }
+        g.insert(g.begin(), d / 2, 0);
+        return g;
+    }
+
     // Computes the coefficient of the term with the specified degree `k` in the rational function.
     // Requires `!denominator.empty() && denominator[0] != 0`.
     // Requires `k >= 0`.
