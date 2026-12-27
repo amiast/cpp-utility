@@ -128,44 +128,56 @@ template <compatible_modint mint> struct modint_utility {
     }
 };
 
-// Returns a square root of the given value.
-// If no square root exists, returns `0`.
-// If there are multiple square roots, the function may return any of them.
+// Returns a square root of the given value via Tonelli-Shanks algorithm.
+// If multiple solutions exist, returns any of them.
+// If no solution exists, returns `0`.
+// Requires `mint::mod()` to be a prime.
 template <compatible_modint mint> mint sqrt_mint(mint val) {
     if (val == 0) return 0;
-    int mod = mint::mod();
-    if (mod == 2) return val;
-    if (val.pow((mod - 1) / 2) == -1) return 0;
-    if (mod % 4 == 3) return val.pow((mod + 1) / 4);
-
+    int p = mint::mod();
+    if (p == 2) return val;
+    if (val.pow((p - 1) / 2) == -1) return 0;
+    if (p % 4 == 3) return val.pow(p / 4 + 1);
     int s = 0;
-    int q = mod - 1;
-    while (q % 2 == 0) {
-        q /= 2;
-        s++;
-    }
-
+    int q = p - 1;
+    while (q % 2 == 0) q /= 2, s++;
     mint z = 2;
-    while (z.pow((mod - 1) / 2) == 1) z++;
+    while (z.pow((p - 1) / 2) == 1) z++;
     mint c = z.pow(q);
     mint x = val.pow((q + 1) / 2);
     mint t = val.pow(q);
-
     while (t != 1) {
         int i = 0;
         mint tpow = t;
-        while (tpow != 1 && i < s) {
-            tpow *= tpow;
-            i++;
-        }
+        while (tpow != 1 && i < s) tpow *= tpow, i++;
         if (i == s) return 0;
         mint b = c.pow(1 << (s - i - 1));
-        x *= b;
-        t *= b * b;
         c = b * b;
+        x *= b;
+        t *= c;
         s = i;
     }
     return x;
+}
+
+// Returns a square root of the given value via Cipolla's algorithm.
+// If multiple solutions exist, returns any of them.
+// If no solution exists, returns `0`.
+// Requires `mint::mod()` to be a prime.
+template <compatible_modint mint> mint sqrt_mint_cipolla(mint val) {
+    if (val == 0) return 0;
+    int p = mint::mod();
+    if (p == 2) return val;
+    if (val.pow((p - 1) / 2) == -1) return 0;
+    if (p % 4 == 3) return val.pow(p / 4 + 1);
+    mint a = 1;
+    while ((a * a - val).pow((p - 1) / 2) == 1) a++;
+    mint sq = a * a - val, x = 1, y = 0, b = 1;
+    for (int e = p / 2 + 1; e > 0; e /= 2) {
+        if (e & 1) std::tie(x, y) = std::pair{x * a + y * b * sq, x * b + y * a};
+        std::tie(a, b) = std::pair{a * a + b * b * sq, a * b * 2};
+    }
+    return x * x == val ? x : 0;
 }
 
 }  // namespace kotone

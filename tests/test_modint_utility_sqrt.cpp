@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/sqrt_mod
-// Details: https://judge.yosupo.jp/submission/319863
+// Details: https://judge.yosupo.jp/submission/427599
 
 #include <iostream>
 #include <atcoder/modint>
@@ -8,6 +8,8 @@
 using mint = atcoder::modint;
 
 int main() {
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
     int T;
     std::cin >> T;
     while (T--) {
@@ -15,7 +17,7 @@ int main() {
         std::cin >> Y >> P;
         mint::set_mod(P);
         mint result = kotone::sqrt_mint(mint(Y));
-        if (Y != 0 && result == 0) std::cout << -1 << std::endl;
-        else std::cout << result.val() << std::endl;
+        if (Y != 0 && result == 0) std::cout << "-1\n";
+        else std::cout << result.val() << '\n';
     }
 }
