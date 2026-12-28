@@ -16,6 +16,59 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
     using std::vector<mint>::vector;
     using std::vector<mint>::operator=;
 
+  private:
+    // Extends `h = 1/f` to `s` terms.
+    // Requires `!h.empty() && s <= h.size() * 2 && s <= f.size()`.
+    // If `using_ntt == true`, requires `mint::mod() - 1` to be a multiple of `bit_ceil(s)`.
+    static void _extend_inverse(const fps &f, fps &h, int s) {
+        int p = h.size();
+        if (p >= s) return;
+        if constexpr (using_ntt) if (s - p > 60) {
+            int z = std::bit_ceil(unsigned(s));
+            assert((mint::mod() - 1) % z == 0);
+            std::vector<mint> a(f.begin(), f.begin() + s), b(h.begin(), h.end());
+            a.resize(z);
+            b.resize(z);
+            atcoder::internal::butterfly(a);
+            atcoder::internal::butterfly(b);
+            for (int i = 0; i < z; i++) a[i] *= b[i];
+            atcoder::internal::butterfly_inv(a);
+            mint inv_z = mint(z).inv();
+            std::vector<mint> err(z);
+            for (int i = p; i < s; i++) err[i - p] = a[i] * inv_z;
+            atcoder::internal::butterfly(err);
+            for (int i = 0; i < z; i++) err[i] *= b[i];
+            atcoder::internal::butterfly_inv(err);
+            for (int i = 0; i < s - p; i++) h.push_back(-err[i] * inv_z);
+            return;
+        }
+        fps err = middle_product({f.begin() + 1, f.begin() + s}, {h.rbegin(), h.rend()});
+        err *= {h.begin(), h.begin() + s - p};
+        for (int i = 0; i < s - p; i++) h.push_back(-err[i]);
+    }
+
+    // Returns `f * g` modulo `x^z-1`.
+    // Requires `z` to be a power of `2` and `mint::mod() - 1` to be a multiple of `z`.
+    static std::vector<mint> _convolve_cyclic(const std::vector<mint> &f, const std::vector<mint> &g, int z) {
+        auto transform = [z](const std::vector<mint> &vec) {
+            std::vector<mint> result(z);
+            for (std::size_t i = 0; i < vec.size(); i++) result[i & (z - 1)] += vec[i];
+            atcoder::internal::butterfly(result);
+            return result;
+        };
+        std::vector<mint> s = transform(f);
+        if (&f == &g) for (mint &x : s) x *= x;
+        else {
+            std::vector<mint> t = transform(g);
+            for (int i = 0; i < z; i++) s[i] *= t[i];
+        }
+        atcoder::internal::butterfly_inv(s);
+        mint inv_z = mint(z).inv();
+        for (mint &x : s) x *= inv_z;
+        return s;
+    }
+
+  public:
     // Adds `other` to `*this`.
     fps& operator+=(const fps &other) {
         if (this->size() < other.size()) this->resize(other.size());
@@ -84,8 +137,7 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
             return *this;
         }
         std::reverse(denom.begin(), denom.end());
-        std::reverse(num.begin(), num.end());
-        *this = num * inverse(denom, n - m + 1);
+        *this = fps{num.rbegin(), num.rbegin() + n - m + 1} * inverse(denom, n - m + 1);
         this->resize(n - m + 1);
         std::reverse(this->begin(), this->end());
         return *this;
@@ -94,21 +146,7 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
     // Divides `*this` by `other` and assigns the remainder to `*this`.
     // Requires `other` to contain nonzero coefficients.
     fps& operator%=(const fps &other) {
-        fps denom(other.begin(), other.end());
-        denom.strip();
-        assert(!denom.empty());
-        fps num(this->begin(), this->end());
-        num.strip();
-        int n = num.size(), m = denom.size();
-        if (n < m) return *this;
-        std::reverse(denom.begin(), denom.end());
-        std::reverse(num.begin(), num.end());
-        fps quo = num * inverse(denom, n - m + 1);
-        quo.resize(n - m + 1);
-        std::reverse(quo.begin(), quo.end());
-        *this -= quo * other;
-        this->resize(m - 1);
-        return *this;
+        return *this = divmod(*this, other).second;
     }
 
     // Returns a `vector` containing the results of evaluating `*this` at each point in `vec`.
@@ -139,32 +177,25 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
     // Returns the middle product `h` of `f` and `g` such that `h[i] = sum(f[i + j] * g[j])`.
     // If `g` is empty, returns an empty vector.
     // Requires `f.size() >= g.size()`.
-    // Requires `mint::mod() - 1` to be a multiple of `bit_ceil(a.size())`.
+    // If `using_ntt == true`, requires `mint::mod() - 1` to be a multiple of `bit_ceil(f.size())`.
     // Reference: https://maspypy.com/fps-composition-and-compositional-inverse-part-2
     static fps middle_product(const fps &f, const fps &g) {
         assert(f.size() >= g.size());
         if (g.empty()) return {};
         int n = f.size(), m = g.size();
         fps result(n - m + 1);
-        if (std::min(m, n - m + 1) <= 60) {
-            for (int i = 0; i <= n - m; i++) {
-                for (int j = 0; j < m; j++) {
-                    result[i] += f[i + j] * g[j];
-                }
-            }
+        if constexpr (using_ntt) if (std::min(m, n - m + 1) > 60) {
+            int z = std::bit_ceil(unsigned(n));
+            assert((mint::mod() - 1) % z == 0);
+            std::vector<mint> s = _convolve_cyclic(f, {g.rbegin(), g.rend()}, z);
+            for (int i = 0; i <= n - m; i++) result[i] = s[m - 1 + i];
             return result;
         }
-        int z = std::bit_ceil(unsigned(n));
-        assert((mint::mod() - 1) % z == 0);
-        std::vector<mint> s(f.begin(), f.end()), t(g.rbegin(), g.rend());
-        s.resize(z);
-        t.resize(z);
-        atcoder::internal::butterfly(s);
-        atcoder::internal::butterfly(t);
-        for (int i = 0; i < z; i++) s[i] *= t[i];
-        atcoder::internal::butterfly_inv(s);
-        mint iz = mint(z).inv();
-        for (int i = 0; i <= n - m; i++) result[i] = s[m - 1 + i] * iz;
+        for (int i = 0; i <= n - m; i++) {
+            for (int j = 0; j < m; j++) {
+                result[i] += f[i + j] * g[j];
+            }
+        }
         return result;
     }
 
@@ -177,18 +208,11 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
         assert(f[0] != 0);
         assert(n >= 0);
         if (n == 0) return {};
-        fps result{f[0].inv()};
-        int len = f.size();
-        while ((int)result.size() < n) {
-            int k = result.size(), m = std::min(k * 2, n);
-            fps sub(f.begin(), f.begin() + std::min(m, len));
-            sub.resize(m);
-            fps diff = middle_product({sub.begin() + 1, sub.end()}, {result.rbegin(), result.rend()});
-            diff *= {result.begin(), result.begin() + (m - k)};
-            for (int i = 0; i < m - k; i++) result.push_back(-diff[i]);
-        }
-        result.resize(n);
-        return result;
+        fps g = f, h{f[0].inv()};
+        g.resize(n);
+        h.reserve(n);
+        while ((int)h.size() < n) _extend_inverse(g, h, std::min<int>(h.size() * 2, n));
+        return h;
     }
 
     // Returns a `pair` containing the quotient and remainder of `f` and `g`.
@@ -203,13 +227,22 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
         if (n < m) return {{}, f};
         std::reverse(denom.begin(), denom.end());
         std::reverse(num.begin(), num.end());
-        fps quo = num * inverse(denom, n - m + 1);
+        fps quo = fps{num.begin(), num.begin() + n - m + 1} * inverse(denom, n - m + 1);
         quo.resize(n - m + 1);
         std::reverse(quo.begin(), quo.end());
         std::reverse(num.begin(), num.end());
-        num -= quo * g;
-        num.resize(m - 1);
-        return {quo, num};
+        fps rem;
+        if constexpr (using_ntt) {
+            int z = std::bit_ceil(unsigned(m - 1));
+            std::vector<mint> prod = _convolve_cyclic(quo, g, z);
+            rem.resize(z);
+            for (int i = 0; i < n; i++) rem[i & (z - 1)] += num[i];
+            for (int i = 0; i < z; i++) rem[i] -= prod[i];
+        } else {
+            rem = num - quo * g;
+        }
+        rem.resize(m - 1);
+        return {std::move(quo), std::move(rem)};
     }
 
     // Returns the derivative of `f`.
@@ -267,15 +300,26 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
             result.resize(n);
             return result;
         }
+        result.reserve(n);
+        fps g = f, h{1};
+        h.reserve(n / 2);
+        g.resize(n);
+        fps df = derivative(g);
+        std::vector<mint> rec(n, 1);
+        for (int i = 2, p = mint::mod(); i < n; i++) {
+            rec[i] = p / i * -rec[p % i];
+        }
         int m = 1;
-        int len = f.size();
         while (m < n) {
+            int k = m;
             m = std::min(m * 2, n);
-            fps log = -logarithm(result, m);
-            for (int i = 0; i < m && i < len; i++) log[i] += f[i];
-            log[0]++;
-            result *= log;
-            result.resize(m);
+            _extend_inverse(result, h, m - k);
+            fps e = middle_product({df.begin(), df.begin() + m - 1}, {result.rbegin(), result.rend()});
+            e *= {h.begin(), h.begin() + m - k};
+            e.resize(m - k);
+            for (int i = 0; i < m - k; i++) e[i] *= rec[k + i];
+            e *= {result.begin(), result.begin() + m - k};
+            result.insert(result.end(), e.begin(), e.begin() + m - k);
         }
         return result;
     }
@@ -297,7 +341,7 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
         int d = -1;
         {
             int64_t len = f.size();
-            int64_t q = (n + pow - 1) / pow;
+            int64_t q = (n - 1) / pow + 1;
             if (q > len) q = len;
             for (int i = 0; i < q; i++) {
                 if (f[i] == 0) continue;
@@ -345,18 +389,21 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
         a.resize(s);
         g.reserve(n);
         h.reserve(s / 2);
+        int m = 1;
         mint half = mint(2).inv();
-        while ((int)g.size() < s) {
-            int k = g.size(), m = std::min(k * 2, s);
-            int p = h.size();
-            if (p < m - k) {
-                fps diff = middle_product({g.begin() + 1, g.begin() + m - k}, {h.rbegin(), h.rend()});
-                diff *= {h.begin(), h.begin() + m - k - p};
-                for (int i = 0; i < m - k - p; i++) h.push_back(-diff[i]);
+        while (m < s) {
+            int k = m;
+            m = std::min(k * 2, s);
+            _extend_inverse(g, h, m - k);
+            fps diff(m - k);
+            if constexpr (using_ntt) {
+                std::vector<mint> sq = _convolve_cyclic(g, g, k);
+                for (int i = 0; i < m - k; i++) diff[i] = a[k + i] - (sq[i] - a[i]);
+            } else {
+                fps sq = g * g;
+                sq.resize(m);
+                for (int i = 0; i < m - k; i++) diff[i] = a[k + i] - sq[k + i];
             }
-            fps sq = g * g, diff(m - k);
-            sq.resize(m);
-            for (int i = 0; i < m - k; i++) diff[i] = a[k + i] - sq[k + i];
             diff *= {h.begin(), h.begin() + m - k};
             for (int i = 0; i < m - k; i++) g.push_back(diff[i] * half);
         }
@@ -388,7 +435,7 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
             denominator = new_denom;
             k >>= 1;
         }
-        return numerator[0] / denominator[0];
+        return numerator.empty() ? 0 : numerator[0] / denominator[0];
     }
 
     // Computes term `a[k]` of a homogeneous linear recurrence `a` of order `n`.
@@ -577,14 +624,14 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
         mint inv = f[1].inv();
         for (mint &c : f) c *= inv;
         int d = n - 1;
-        std::vector<mint> reciprocal(d + 1);
-        reciprocal[1] = 1;
+        std::vector<mint> rec(d + 1);
+        rec[1] = 1;
         for (int i = 2, p = mint::mod(); i <= d; i++) {
-            reciprocal[i] = p / i * -reciprocal[p % i];
+            rec[i] = p / i * -rec[p % i];
         }
         fps powers = power_projection(f), lagrange_inv(d);
-        for (int i = 0; i < d; i++) lagrange_inv[i] = powers[d - i] * d * reciprocal[d - i];
-        fps result = exponential(logarithm(lagrange_inv, d) * -reciprocal[d], d);
+        for (int i = 0; i < d; i++) lagrange_inv[i] = powers[d - i] * d * rec[d - i];
+        fps result = exponential(logarithm(lagrange_inv, d) * -rec[d], d);
         result.insert(result.begin(), 0);
         mint acc = inv;
         for (int i = 1; i < n; i++, acc *= inv) result[i] *= acc;

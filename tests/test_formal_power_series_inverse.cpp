@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/inv_of_formal_power_series
-// Details: https://judge.yosupo.jp/submission/427301
+// Details: https://judge.yosupo.jp/submission/427948
 
 #include <iostream>
 #include <kotone/formal_power_series>
@@ -17,6 +17,6 @@ int main() {
         A[i] = a;
     }
     fps B = fps::inverse(A, N);
-    for (mint b : B) std::cout << b.val() << ' ';
+    for (mint &b : B) std::cout << b.val() << ' ';
     std::cout << std::endl;
 }

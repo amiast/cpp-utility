@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/composition_of_formal_power_series_large
-// Details: https://judge.yosupo.jp/submission/427355
+// Details: https://judge.yosupo.jp/submission/427959
 
 #include <iostream>
 #include <kotone/formal_power_series>

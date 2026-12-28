@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/shift_of_sampling_points_of_polynomial
-// Details: https://judge.yosupo.jp/submission/427621
+// Details: https://judge.yosupo.jp/submission/427961
 
 #include <iostream>
 #include <kotone/formal_power_series>

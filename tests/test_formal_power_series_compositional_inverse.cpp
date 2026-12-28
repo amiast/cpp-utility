@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/compositional_inverse_of_formal_power_series_large
-// Details: https://judge.yosupo.jp/submission/427356
+// Details: https://judge.yosupo.jp/submission/427960
 
 #include <iostream>
 #include <kotone/formal_power_series>

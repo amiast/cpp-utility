@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/sqrt_of_formal_power_series
-// Details: https://judge.yosupo.jp/submission/427605
+// Details: https://judge.yosupo.jp/submission/427954
 
 #include <iostream>
 #include <kotone/formal_power_series>
