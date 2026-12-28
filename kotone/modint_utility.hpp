@@ -47,6 +47,27 @@ template <compatible_modint mint> std::vector<mint> inv_factorials(const std::ve
     return result;
 }
 
+// Returns a vector containing `pow(0, k), pow(1, k), ..., pow(n, k)`.
+// Requires `n >= 0`.
+template <compatible_modint mint> std::vector<mint> powers(int n, int64_t k) {
+    assert(n >= 0);
+    std::vector<mint> result(n + 1);
+    result[0] = mint{}.pow(k);
+    if (n == 0) return result;
+    result[1] = 1;
+    std::vector<bool> is_prime(n + 1, true);
+    for (int p = 2; p <= n; p++) {
+        if (!is_prime[p]) continue;
+        result[p] = mint(p).pow(k);
+        int q = n / p;
+        for (int j = 2; j <= q; j++) {
+            is_prime[p * j] = false;
+            result[p * j] = result[p] * result[j];
+        }
+    }
+    return result;
+}
+
 // A wrapper class for combinatorial functions with modint.
 template <compatible_modint mint> struct modint_utility {
   private:
