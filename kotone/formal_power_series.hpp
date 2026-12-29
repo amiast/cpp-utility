@@ -69,6 +69,9 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
     }
 
   public:
+    formal_power_series(const std::vector<mint> &vec) : std::vector<mint>(vec) {}
+    formal_power_series(std::vector<mint> &&vec) : std::vector<mint>(std::move(vec)) {}
+
     // Adds `other` to `*this`.
     fps& operator+=(const fps &other) {
         if (this->size() < other.size()) this->resize(other.size());
@@ -126,11 +129,10 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
     // Divides `*this` by `other` and assigns the quotient to `*this`.
     // Requires `other` to contain nonzero coefficients.
     fps& operator/=(const fps &other) {
-        fps denom(other.begin(), other.end());
-        denom.strip();
-        assert(!denom.empty());
-        fps num(this->begin(), this->end());
+        fps num = *this, denom = other;
         num.strip();
+        denom.strip();
+        assert(!other.empty());
         int n = num.size(), m = denom.size();
         if (n < m) {
             this->clear();
@@ -183,14 +185,13 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
         assert(f.size() >= g.size());
         if (g.empty()) return {};
         int n = f.size(), m = g.size();
-        fps result(n - m + 1);
         if constexpr (using_ntt) if (std::min(m, n - m + 1) > 60) {
             int z = std::bit_ceil(unsigned(n));
             assert((mint::mod() - 1) % z == 0);
             std::vector<mint> s = _convolve_cyclic(f, {g.rbegin(), g.rend()}, z);
-            for (int i = 0; i <= n - m; i++) result[i] = s[m - 1 + i];
-            return result;
+            return {s.begin() + m - 1, s.begin() + n};
         }
+        fps result(n - m + 1);
         for (int i = 0; i <= n - m; i++) {
             for (int j = 0; j < m; j++) {
                 result[i] += f[i + j] * g[j];
@@ -218,11 +219,10 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
     // Returns a `pair` containing the quotient and remainder of `f` and `g`.
     // Requires `g` to contain nonzero coefficients.
     static std::pair<fps, fps> divmod(const fps &f, const fps &g) {
-        fps denom(g.begin(), g.end());
+        fps num = f, denom = g;
+        num.strip();
         denom.strip();
         assert(!denom.empty());
-        fps num(f.begin(), f.end());
-        num.strip();
         int n = num.size(), m = denom.size();
         if (n < m) return {{}, f};
         std::reverse(denom.begin(), denom.end());
@@ -234,10 +234,9 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
         fps rem;
         if constexpr (using_ntt) {
             int z = std::bit_ceil(unsigned(m - 1));
-            std::vector<mint> prod = _convolve_cyclic(quo, g, z);
             rem.resize(z);
             for (int i = 0; i < n; i++) rem[i & (z - 1)] += num[i];
-            for (int i = 0; i < z; i++) rem[i] -= prod[i];
+            rem -= _convolve_cyclic(quo, g, z);
         } else {
             rem = num - quo * g;
         }
@@ -624,8 +623,7 @@ template <compatible_modint mint, bool using_ntt = true> struct formal_power_ser
         mint inv = f[1].inv();
         for (mint &c : f) c *= inv;
         int d = n - 1;
-        std::vector<mint> rec(d + 1);
-        rec[1] = 1;
+        std::vector<mint> rec(d + 1, 1);
         for (int i = 2, p = mint::mod(); i <= d; i++) {
             rec[i] = p / i * -rec[p % i];
         }
