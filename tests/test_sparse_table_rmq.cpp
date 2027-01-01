@@ -1,5 +1,5 @@
 // Verified with: https://judge.yosupo.jp/problem/staticrmq
-// Details: https://judge.yosupo.jp/submission/417985
+// Details: https://judge.yosupo.jp/submission/429391
 
 #include <iostream>
 #include <vector>
@@ -14,7 +14,7 @@ int main() {
     std::cin >> N >> Q;
     std::vector<int> A(N);
     for (int &a : A) std::cin >> a;
-    kotone::disjoint_sparse_table<int, op> st(A);
+    kotone::sparse_table<int, op> st(A);
     while (Q--) {
         int l, r;
         std::cin >> l >> r;
