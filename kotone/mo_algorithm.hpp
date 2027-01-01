@@ -18,15 +18,14 @@ namespace kotone {
 //
 // Requires `l, r >= 0` for all queries `[l, r)`.
 // Reference: https://take44444.github.io/Algorithm-Book/range/mo/main.html
-template <typename order_, typename incr_l_, typename decr_l_, typename incr_r_, typename decr_r_, typename solve_>
 void eval_range_queries(
     const std::vector<std::pair<int, int>> &queries,
-    order_ &&order,
-    incr_l_ &&incr_l,
-    decr_l_ &&decr_l,
-    incr_r_ && incr_r,
-    decr_r_ &&decr_r,
-    solve_ &&solve
+    auto &&order,
+    auto &&incr_l,
+    auto &&decr_l,
+    auto && incr_r,
+    auto &&decr_r,
+    auto &&solve
 ) {
     for (auto [l, r] : queries) {
         assert(l >= 0);
@@ -63,13 +62,12 @@ void eval_range_queries(
 //
 // Requires `l, r >= 0` for all queries `[l, r)`.
 // Reference: https://take44444.github.io/Algorithm-Book/range/mo/main.html
-template <typename order_, typename add_, typename del_, typename solve_>
 void eval_range_queries_add_del(
     const std::vector<std::pair<int, int>> &queries,
-    order_ &&order,
-    add_ &&add,
-    del_ &&del,
-    solve_ &&solve
+    auto &&order,
+    auto &&add,
+    auto &&del,
+    auto &&solve
 ) {
     auto decr_l = [add](int l, int) { add(l); };
     auto incr_r = [add](int, int r) { add(r); };
