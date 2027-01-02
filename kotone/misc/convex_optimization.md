@@ -116,6 +116,7 @@ def maximize(K, min_p, max_p):
 - [ARC 168 E - Subsegments with Large Sums](https://atcoder.jp/contests/arc168/tasks/arc168_e) - minimization with special binary search conditions
 - [ABC 355 G - Baseball](https://atcoder.jp/contests/abc355/tasks/abc355_g) - Monge minimization with ternary search via Larmore–Schieber DP (online algorithm for totally monotone, lower-triangular matrix); see also SMAWK algorithm
 - [ABC 462 F - More ABC](https://atcoder.jp/contests/abc462/tasks/abc462_f) - minimization
+- [ABC 491 G - Edge Disjoint Paths](https://atcoder.jp/contests/abc491/tasks/abc491_g) - maximization
 - [灘校文化祭コンテスト 2022 Day2 K - Exhibition 3](https://atcoder.jp/contests/nadafes2022_day2/tasks/nadafes2022_day2_k) - maximization
 - [TUPC 2022 K - Lebesgue Integral](https://atcoder.jp/contests/tupc2022/tasks/tupc2022_k) - Monge maximization with ternary search
 - [JOI 2022/2023 Spring Training G - Chorus](https://atcoder.jp/contests/joisp2023/tasks/joisp2023_g) - Monge minimization; similar to ABC 355 G
